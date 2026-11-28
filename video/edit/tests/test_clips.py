@@ -50,3 +50,16 @@ def test_fade_edges_starts_and_ends_silent_and_keeps_the_middle():
 def test_fade_edges_on_a_clip_shorter_than_two_fades_does_not_crash():
     out = fade_edges(array.array("h", [10000] * 30), 1000, 0.05)
     assert len(out) == 30 and max(out) <= 10000
+
+
+def test_generated_title_cards_are_not_mistaken_for_the_source(media):
+    # camman_cards.py names its cards after the video id: the CLIP must still find the download, not the card
+    p = os.path.join(media, "00_cold_open", "camman_card_RTu-RkcdXpE.mp4")
+    open(p, "wb").write(b"x")
+    assert find_clip(media, "RTu-RkcdXpE") == os.path.join("00_cold_open", "20210427_RTu-RkcdXpE_The Rarest Biome.mp4")
+
+
+def test_a_card_alone_is_not_a_source(media):
+    open(os.path.join(media, "00_cold_open", "camman_card_ONLYCARD1.mp4"), "wb").write(b"x")
+    with pytest.raises(FileNotFoundError):
+        find_clip(media, "ONLYCARD1")

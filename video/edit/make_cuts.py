@@ -13,20 +13,22 @@ RT = C + "20210427_RTu-RkcdXpE_The Rarest Biome in Minecraft #Shorts"
 W, M, H, N, Q, R, O = "_wiki_scrolls/", "01_what_is_rare/", "02_monte_carlo/", "03_how_do_i_know/", "04_countdown/", "04b_open_your_eyes/", "04c_reading_the_ranking/"
 MUSH = Q + "SPOILER_mushroom_fields_v4_1080p.mp4"
 G = "gags/"
+CC = C + "camman_"  # camman18/cards/camman_*.mp4, linked flat into the bin
 FW = C  # forum_wiki/*.png, linked flat into the bin
 
 CUTS = {
     # 0. Cold open
     # K00x lines are camman's own clips: they show themselves (vo/clips.py), so only your lines need shots here
-    "V001": [RT + ".jpg", J17 + ".jpg", PG + ".jpg", GH + ".jpg", EB + ".jpg"],
-    "V002": [RT + ".jpg"],
-    "V003": [J17 + ".jpg"],
-    "V004": [J17 + ".jpg"],
-    "V005": [PG + ".jpg"],
-    "V006": [PG + ".jpg"],
-    "V007": [GH + ".jpg"],
-    "V008": [GH + ".jpg"],
-    "V009": [EB + ".jpg"],
+    # camman18 cards (assets/_generator/camman_cards.py): his short playing, with its title and date on screen
+    "V001": [CC + "wall.mp4"],
+    "V002": [CC + "card_RTu-RkcdXpE.mp4"],
+    "V003": [CC + "card_d9Xmt9vhyRY.mp4"],
+    "V004": [CC + "card_d9Xmt9vhyRY.mp4@6"],
+    "V005": [CC + "card_12UgiwOo28k.mp4"],
+    "V006": [CC + "card_12UgiwOo28k.mp4@6"],
+    "V007": [CC + "card_ZnfLg6UiDYw.mp4"],
+    "V008": [CC + "card_ZnfLg6UiDYw.mp4@6"],
+    "V009": [CC + "card_HVfXIyuudTY.mp4"],
     "V010": [G + "V006_titles_stack.mp4"],
     "V011": [FW + "wikihow_zoom.mp4"],
     "V012": [FW + "mcseedmap_zoom.mp4"],

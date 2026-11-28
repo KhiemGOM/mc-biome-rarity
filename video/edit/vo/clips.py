@@ -1,11 +1,14 @@
 """[CLIP] lines: find the source video in video/edit/media, cut its audio for the voice-over track."""
 import array, glob, os, subprocess
 
+CARD_PREFIX = "camman_card_"  # title cards made from a video (assets/_generator/camman_cards.py), never a CLIP source
+
 
 def find_clip(media, ref):
     """Path (relative to media) of the one video whose name contains ref. The same file linked into several bins is
     fine; two different files are not."""
-    hits = sorted(glob.glob(os.path.join(media, "*", f"*{glob.escape(ref)}*.mp4")))
+    hits = sorted(h for h in glob.glob(os.path.join(media, "*", f"*{glob.escape(ref)}*.mp4"))
+                  if not os.path.basename(h).startswith(CARD_PREFIX))
     if not hits:
         raise FileNotFoundError(f"CLIP {ref}: no video with that in its name in video/edit/media (run make_bins.ps1?)")
     names = {os.path.basename(h) for h in hits}
