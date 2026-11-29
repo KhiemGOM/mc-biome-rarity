@@ -61,6 +61,50 @@ def speech_bounds(a, sr, start, stop, skip=0.15, pad=0.06, frame=0.01, tail=0.15
     return max(start, s), min(stop, e)
 
 
+def snap_to_speech(takes, words, a, sr, reach=0.7, margin=0.08, gap=0.15, frame=0.01):
+    """takes {id: (s, e)} found from whisper word times, which tend to start late and end early. Grow each edge outward
+    through continuous speech in the audio, stopping at the first pause of `gap` seconds: so a line keeps its last
+    syllable but never runs into the line next to it. Searched up to `reach` seconds out, never past the neighbouring
+    words, never shortening a take. -> {id: (s, e)}."""
+    n = max(1, int(frame * sr))
+    need = max(1, int(round(gap / frame)))
+
+    def rms(t):
+        i = int(t * sr)
+        seg = a[i:i + n]
+        return math.sqrt(sum(v * v for v in seg) / len(seg)) if len(seg) else 0.0
+
+    out = {}
+    for vid, (s, e) in takes.items():
+        before = [w[2] for w in words if w[2] <= s - 0.02]
+        after = [w[1] for w in words if w[1] >= e + 0.02]
+        prev_take = [pe for k, (ps, pe) in takes.items() if k != vid and pe <= s + 1e-9]   # never grow into a neighbour
+        next_take = [ns for k, (ns, ne) in takes.items() if k != vid and ns >= e - 1e-9]
+        lo = max(s - reach, (max(before) + margin) if before else s - reach, max(prev_take, default=0.0), 0.0)
+        hi = min(e + reach, (min(after) - margin) if after else e + reach, min(next_take, default=len(a) / sr),
+                 len(a) / sr - frame)
+        win = [rms(lo + k * frame) for k in range(max(0, int((hi - lo) / frame)))]
+        if not win:
+            out[vid] = (s, e)
+            continue
+        th = max(4 * sorted(win)[len(win) // 10], 100.0)
+        loud = lambda t: rms(t) > th
+        new_e, t, quiet = e, e, 0
+        while t + frame <= hi and quiet < need:   # forward from the end until a real pause
+            quiet = 0 if loud(t) else quiet + 1
+            if quiet == 0:
+                new_e = t + frame
+            t += frame
+        new_s, t, quiet = s, s - frame, 0
+        while t >= lo and quiet < need:           # backward from the start until a real pause
+            quiet = 0 if loud(t) else quiet + 1
+            if quiet == 0:
+                new_s = t
+            t -= frame
+        out[vid] = (min(s, new_s), max(e, new_e))
+    return out
+
+
 def label_takes(files, ids, a, sr, pad=0.0, min_len=0.4):
     """files: [(labels, duration)] in the order they were joined into the samples `a`. -> ({id: (s, e)}, missing),
     each take trimmed to its speech. A take with no speech in it counts as missing."""

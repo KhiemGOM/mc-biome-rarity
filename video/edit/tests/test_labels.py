@@ -158,3 +158,51 @@ def test_speech_right_up_to_the_end_is_still_kept_when_there_is_no_tail():
     a = array.array("h", silence(1.0) + tone(1.0) + silence(0.5))
     s, e = speech_bounds(a, SR, 0.0, len(a) / SR, pad=0.0)
     assert abs(e - 2.0) < 0.02
+
+
+# --- snap_to_speech: whisper's word times run early, so takes found by text get snapped to the audio's own edges
+from vo.labels import snap_to_speech
+
+
+def line_audio():
+    # line A: speech 1.0-2.0, gap, line B: speech 2.6-3.6
+    return array.array("h", silence(1.0, 30) + tone(1.0) + silence(0.6, 30) + tone(1.0) + silence(1.0, 30))
+
+
+WORDS = [("line", 1.0, 1.3), ("a", 1.35, 1.7), ("line", 2.6, 2.9), ("b", 2.95, 3.4)]
+
+
+def test_late_tail_is_kept_when_whisper_ends_the_word_early():
+    (s, e), = snap_to_speech({"V001": (1.0, 1.7)}, WORDS, line_audio(), SR).values()
+    assert e >= 1.95 and s <= 1.0
+
+
+def test_early_head_is_kept_when_whisper_starts_late():
+    t = snap_to_speech({"V001": (1.3, 2.0)}, [("line", 1.3, 1.5), ("a", 1.55, 2.0)] + WORDS[2:], line_audio(), SR)
+    assert t["V001"][0] <= 1.05
+
+
+def test_never_reaches_into_the_next_line():
+    t = snap_to_speech({"V001": (1.0, 1.7), "V002": (2.6, 3.4)}, WORDS, line_audio(), SR)
+    assert t["V001"][1] < 2.55 and t["V002"][0] > 2.05
+    assert t["V002"][1] >= 3.55
+
+
+def test_a_take_is_never_shortened():
+    t = snap_to_speech({"V001": (0.9, 2.1)}, WORDS, line_audio(), SR)
+    assert t["V001"][0] <= 0.9 and t["V001"][1] >= 2.1
+
+
+def test_silence_around_the_take_leaves_it_alone():
+    quiet = array.array("h", silence(5.0, 30))
+    assert snap_to_speech({"V001": (1.0, 1.7)}, WORDS, quiet, SR) == {"V001": (1.0, 1.7)}
+
+
+def test_back_to_back_takes_never_overlap():
+    # whisper sometimes glues the pause between two lines onto a word, so one take ends where the next begins; with a
+    # short pause, growing either edge would run straight into the other line
+    audio = array.array("h", silence(1.0, 30) + tone(1.0) + silence(0.1, 30) + tone(1.0) + silence(1.0, 30))
+    words = [("line", 1.0, 1.3), ("a", 1.35, 1.9), ("line", 1.9, 2.5), ("b", 2.55, 3.0)]
+    t = snap_to_speech({"V001": (1.0, 1.9), "V002": (1.9, 3.0)}, words, audio, SR)
+    assert t["V001"][1] <= t["V002"][0]
+    assert t["V001"][1] <= 1.9 + 1e-9 and t["V002"][0] >= 1.9 - 1e-9

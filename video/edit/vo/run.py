@@ -138,10 +138,10 @@ def transcribe(wav):
     return words
 
 
-def write_back(clean, takes):
+def write_back(clean, takes, words=None):
     """Your kept takes, transcribed, replace their lines in VIDEO_SCRIPT.md (you ad-lib, the script follows)."""
     from .writeback import rewrite_script, spoken_text
-    words = transcribe(clean)
+    words = words if words is not None else transcribe(clean)
     old = open(SCRIPT, encoding="utf-8", newline="").read()
     new, changed, skipped = rewrite_script(old, {i: spoken_text(words, a, b) for i, (a, b) in takes.items()})
     if changed:
@@ -178,15 +178,18 @@ def cmd_align(*recs):
         files = [([tuple(x) for x in json.load(open(p))["labels"]], probe(r)) for p, r in zip(lab, recs)]
         res, missing = label_takes(files, ids, src, SR)
         print(f"using teleprompter labels from {len(files)} file(s)")
-        write_back(clean, res)
+        words = transcribe(clean)
+        write_back(clean, res, words)
     else:
         if any(os.path.exists(p) for p in lab):
             print("note: only some recordings have teleprompter labels, so transcribing all of them instead")
         words = transcribe(clean)
         from .align import align
         res, missing = align([(i.id, i.text) for i in its if i.kind == "vo"], words)
+        from .labels import snap_to_speech
+        res = snap_to_speech(res, words, src, SR)  # whisper's word ends run early: keep each line's last syllable
     tweaks = tw.load(TWEAKS)
-    out, edit_map, t = array.array("h"), {}, 0.0
+    out, edit_map, t, line_words = array.array("h"), {}, 0.0, {}
     fade = int(0.01 * SR)
     for k, it in enumerate(its):
         nxt = its[k + 1] if k + 1 < len(its) else None
@@ -207,11 +210,14 @@ def cmd_align(*recs):
         for k in range(min(fade, len(seg))):  # 10 ms fades: no clicks at the cuts
             g = k / fade; seg[k] = int(seg[k] * g); seg[-1 - k] = int(seg[-1 - k] * g)
         edit_map[it.id] = (t, t + len(seg) / SR)
+        if it.kind == "vo":  # this line's words on the edit timeline, so shots can start on the words that mention them
+            from .cuts import edit_words
+            line_words[it.id] = edit_words(words, res[it.id], t, PAD)
         out.extend(seg); t += len(seg) / SR
         gap = int(max(0.0, tw.gap_for(it.id, gap_after(it, nxt), tweaks)) * SR)
         out.extend(array.array("h", bytes(2 * gap))); t += gap / SR
     write_pcm(os.path.join(WORK, "vo_edit.wav"), out)
-    json.dump({"source": os.path.abspath(rec), "recs": [os.path.abspath(r) for r in recs], "takes": res, "edit": edit_map, "missing": missing, "length": t},
+    json.dump({"source": os.path.abspath(rec), "recs": [os.path.abspath(r) for r in recs], "takes": res, "edit": edit_map, "words": line_words, "missing": missing, "length": t},
               open(os.path.join(WORK, "vo_edit_map.json"), "w"), indent=1)
     print(f"work/vo_edit.wav: {t / 60:.1f} min, {len(res)} lines kept")
     if missing:
@@ -225,8 +231,9 @@ def cmd_timeline():
     from .clips import clip_cuts
     cuts = {**load(CUTS), **clip_cuts(its, MEDIA)}
     order = [i.id for i in its]
-    keyed = [k + (1,) for k in segments(order, times, cuts, end=m["length"], keys=True)]
-    keyed += [k + (2,) for k in overlay_segments(order, times, load_overlays(CUTS), keys=True)]
+    lw, anotes = m.get("words"), []   # word times per line: shots marked file~phrase start on those words
+    keyed = [k + (1,) for k in segments(order, times, cuts, end=m["length"], keys=True, words=lw, notes=anotes)]
+    keyed += [k + (2,) for k in overlay_segments(order, times, load_overlays(CUTS), keys=True, words=lw, notes=anotes)]
     keyed, tnotes = tw.apply_visuals_keyed(keyed, tw.load(TWEAKS), times)
     for key, rel, *_ in keyed:
         if not os.path.exists(os.path.join(MEDIA, rel)):
@@ -271,7 +278,7 @@ def cmd_timeline():
     out = os.path.join(WORK, "rough_cut.fcpxml")
     open(out, "w", encoding="utf-8").write(xml)
     print(f"work/rough_cut.fcpxml: {len(clips)} visuals, {len(marks)} line markers, {m['length'] / 60:.1f} min")
-    for w in tnotes + notes + warnings:
+    for w in anotes + tnotes + notes + warnings:
         print("  note:", w)
 
 

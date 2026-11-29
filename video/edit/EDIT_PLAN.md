@@ -11,7 +11,10 @@ rec/*.wav --(vo.run all)--> work/vo_edit.wav (tight VO) + work/rough_cut.fcpxml 
 
 - **Cut list:** `make_cuts.py` (which file under which script line, in points, overlays). Edit it and run
   `.venv\Scripts\python make_cuts.py`, then `.venv\Scripts\python -m vo.run timeline` to rebuild the timeline without
-  re-recording.
+  re-recording. A shot can start on the words that mention it: `"02_monte_carlo/many_worlds_grid.png~run more worlds"`
+  starts it (0.15 s early) when you say "run more worlds", from whisper word times on your take; works for overlays
+  too. If you reword so the phrase is gone, the timeline step says so and that shot falls back to an even split.
+  `tests/test_spoilers.py` fails if anything SPOILER_/mushroom shows before the reveal, or countdown biomes in the cold open.
 - **Bins:** `make_bins.ps1` hard-links the best assets into `media/<section>/`. Drag the folders into Resolve as bins.
 - **Timeline:** 1920x1080, 60 fps. V1 empty (the import's base gap), V2 visuals, V3 overlays, A1 voice-over, a marker
   per script line. Keep everything named `SPOILER_` after V064 (the reveal).

@@ -1,5 +1,6 @@
 """Writes cuts.csv: which file(s) go under each script line. Paths are relative to video/edit/media.
-`file@12.5` starts that clip 12.5 s in. Several files on one line split its time evenly. A line with no files keeps
+`file@12.5` starts that clip 12.5 s in. `file~some words` starts that shot when those words are said (word times
+from whisper); several files on one line otherwise split its time evenly. A line with no files keeps
 showing the previous visual. `overlay` files (lower thirds, notes) show on the track above, for that line only.
 Edit this file (not cuts.csv) and re-run it, so the choices stay readable."""
 import csv, os
@@ -36,14 +37,19 @@ CUTS = {
     "V014": [FW + "oldest_org_zoom.mp4"],
     "V015": [FW + "wikihow_zoom_final.png", FW + "mcseedmap_zoom_final.png", FW + "rarest_org_zoom_final.png",
              FW + "oldest_org_zoom_final.png"],
-    "V016": [C + "seed_counter_0_to_215000.mp4", C + "peaks_orbit_1080p.mp4@5", C + "windswept_gravelly_hills_1080p.mp4@5",
-             C + "ice_spikes_v2_1080p.mp4@5", C + "eroded_badlands_1080p.mp4@5", C + "pale_garden_v2_1080p.mp4@5"],
-    "V017": [C + "seed_counter_final.png"],
+    "V016": [M + "spawn_1080p.mp4@2",                              # "So where do I come in?"
+             "02_monte_carlo/xpple_cubiomes.png~simulating minecraft worlds",
+             "03_how_do_i_know/theory_md.png~write down exactly",
+             C + "seed_counter_0_to_215000.mp4~two hundred and fifteen thousand",
+             "02_monte_carlo/running_average_settles_DEMO.png~guaranteed to close in",
+             "02_monte_carlo/many_worlds_grid.png~run more worlds",
+             C + "seed_counter_final.png~proven"],
+    "V017": [C + "camman_wall.mp4@1"],  # callback to the wall; @1 keeps the pale garden tile before its mushroom frame
     "C001": [C + "title_card_anim.mp4"],
     # 1. What rare means
     "V018": [O + "plains_v3_1080p.mp4@2"],
     "V019": [W + "forest_scroll.mp4"],
-    "V020": [PG + ".mp4@2"],
+    "V020": [PG + ".mp4@4"],  # his area short: 4 s in is the % chart, before any mushroom-island frames
     "V021": [M + "clumping_same_area_two_panels.png"],
     "V022": [M + "one_world_one_ray.mp4"],
     "V023": [M + "spawn_1080p.mp4"],
@@ -54,13 +60,13 @@ CUTS = {
     "V030": [M + "one_world_one_ray.mp4"],
     "V031": [M + "wander_vs_straight_ray.png"],
     # 1b. Why this definition (the owner's part). Generator: assets/_generator/justify.py
-    "V032": [M + "spawn_1080p.mp4", M + "spawn_heatmap_vs_random.png"],
+    "V032": [M + "spawn_1080p.mp4@6", M + "wander_vs_straight_ray.png~why a straight line", R + "render_distance_8_1080p.mp4@2~render distance", M + "three_ways_found.png~touch it"],
     "V034": [M + "player_path_anim.mp4"],
     "V035": [M + "grid_vs_ray_anim.mp4"],
     "V036": [M + "noise_vs_static.png", M + "grid_vs_ray_curves.png"],
     "V037": [M + "turn_settings.png"],
     "V038": [M + "three_ways_found.png"],
-    "V039": [M + "spawn_1080p.mp4"],
+    # V039 keeps the three-ways picture from V038 ("standing in it" is its first panel)
     "V040": [R + "sight_band_32_chunks.png"],
     "V041": [R + "render_distance_32_1080p.mp4"],
     # 2. Monte Carlo
@@ -74,7 +80,7 @@ CUTS = {
     "V048": [N + "dot_grid_pale_garden_grid.png"],
     "V049": [N + "dot_grid_pale_garden_reveal.png"],
     "V050": [N + "dartboard_biased.png"],
-    "V052": [GH + ".mp4@4"],
+    "V052": [PG + ".mp4@29.5"],  # the pale garden short, on "THE PALE GARDEN?!" (26-29 s shows mushroom islands)
     "V053": [N + "old_ranking_1214.png"],
     "V054": [N + "old_ranking_1214_stamped.png"],
     "V055": [N + "dartboard_correct.png"],
@@ -124,17 +130,17 @@ CUTS = {
 }
 
 OVERLAY = {
-    "V019": [G + "V011_trust_me_bro_stamp.png"],
-    "V040": [G + "V032_nuanced.png"],
-    "V041": [G + "V033_no_judgement.png"],
-    "V045": [G + "V037_counter_1.png", G + "V037_counter_2.png"],
-    "V049": [G + "V041_43_percent_oops.png"],
+    "V019": [G + "V011_trust_me_bro_stamp.png~vibes"],
+    "V040": [G + "V032_nuanced.png~nuanced"],
+    "V041": [G + "V033_no_judgement.png~hack client"],
+    "V045": [G + "V037_counter_1.png", G + "V037_counter_2.png~two hundred and fifteen thousand"],
+    "V049": [G + "V041_43_percent_oops.png~43 percent"],
     "V091": [G + "V083_real_real_real_real_title.png"],
     "V058": [Q + "lowerthird_rank5_eroded_badlands.png"],
     "V059": [Q + "lowerthird_rank4_ice_spikes.png"],
-    "V060": [Q + "lowerthird_rank3_stony_peaks.png", G + "V052_four_hours_for_this.png"],
+    "V060": [Q + "lowerthird_rank3_stony_peaks.png", G + "V052_four_hours_for_this.png~grey mountain"],
     "V061": [Q + "lowerthird_rank2_windswept_gravelly_hills.png"],
-    "V064": [G + "SPOILER_V056_crown.png", Q + "SPOILER_lowerthird_rank1_mushroom_fields.png"],
+    "V064": [G + "SPOILER_V056_crown.png", Q + "SPOILER_lowerthird_rank1_mushroom_fields.png~a hundred and fifty thousand"],
     "V085": [O + "note_caves_count_any_depth_overlay.png"],
 }
 
