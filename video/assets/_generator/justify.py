@@ -21,12 +21,17 @@ OUTJ = os.path.join(HERE, "out")
 VIZ = os.path.expanduser("~/viz2/viz")
 SHOTS = "/mnt/d/Coding/Minecraft/mc-capture/shots"
 FONTS = os.path.join(REPO, "video", "edit", ".tools", "inter", "extras", "ttf")
-BG, FG, MUT = (14, 17, 22), (242, 244, 248), (151, 163, 182)
-ORA, TEAL, PINK, YEL, RED, BLUE = (255, 159, 67), (46, 196, 182), (255, 93, 143), (255, 209, 102), (255, 77, 77), (90, 169, 255)
+import nbstyle as nb
+BG, FG, MUT = nb.PAPER, nb.INK, nb.PENCIL
+ORA, TEAL, PINK, YEL, RED, BLUE = nb.YELLOW, nb.BLUE, nb.RED, nb.YELLOW, nb.RED, nb.BLUE
 
 
 def F(sz, w="Medium"):
-    return ImageFont.truetype(os.path.join(FONTS, f"Inter-{w}.ttf"), sz)
+    return nb.font("hand", round(sz * 1.2))
+
+
+def page():
+    return nb.paper(margin=False)
 
 
 NAMES, PAL = {}, np.zeros((256, 3), np.uint8)
@@ -110,18 +115,14 @@ def hexc(c):
 
 
 def charts():
-    import matplotlib; matplotlib.use("Agg")
+    nb.mpl_setup()
     import matplotlib.pyplot as plt
-    from matplotlib import font_manager
-    for f in ("Medium", "Bold"):
-        font_manager.fontManager.addfont(os.path.join(FONTS, f"Inter-{f}.ttf"))
-    plt.rcParams["font.family"] = "Inter"
     r = json.load(open(os.path.join(OUTJ, "walk_compare.json")))
-    f = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=hexc(BG))
-    ax = f.add_axes([0.07, 0.12, 0.62, 0.66]); ax.set_facecolor(hexc(BG))
+    f = plt.figure(figsize=(19.2, 10.8), dpi=100)
+    ax = f.add_axes([0.07, 0.12, 0.62, 0.66]); ax.set_facecolor("none")
     for s in ("top", "right"): ax.spines[s].set_visible(False)
-    for s in ("left", "bottom"): ax.spines[s].set_color(hexc(MUT))
-    ax.tick_params(colors=hexc(MUT), labelsize=18)
+    for s in ("left", "bottom"): ax.spines[s].set_color(hexc(FG))
+    ax.tick_params(colors=hexc(FG), labelsize=22)
     d = np.array(r["dist"]) / 1000
     order = ("straight", "wander", "grid512", "grid128")
     ys, prev = {}, None
@@ -132,17 +133,17 @@ def charts():
         m, se = np.array(r["mean"][k]), np.array(r["se"][k])
         ax.fill_between(d, m - 2 * se, m + 2 * se, color=hexc(COL[k]), alpha=0.18, lw=0)
         ax.plot(d, m, color=hexc(COL[k]), lw=5 if k == "straight" else 3.5)
-        ax.text(d[-1] + 0.25, ys[k] + shift, f"{r['labels'][k]}\n{m[-1]:.1f} biomes", color=hexc(COL[k]), fontsize=19,
+        ax.text(d[-1] + 0.25, ys[k] + shift, f"{r['labels'][k]}\n{m[-1]:.1f} biomes", color=hexc(COL[k]), fontsize=24,
                 fontweight="bold" if k == "straight" else "normal", va="center")
     ax.set_xlim(0, d[-1]); ax.set_ylim(0, None)
-    ax.set_xlabel("blocks walked (thousands)", color=hexc(MUT), fontsize=20)
-    ax.set_ylabel("different biomes found", color=hexc(MUT), fontsize=20)
-    f.text(0.07, 0.93, "Same distance, more biomes: walk straight", color=hexc(FG), fontsize=40, fontweight="bold", va="top")
+    ax.set_xlabel("blocks walked (thousands)", color=hexc(MUT), fontsize=25)
+    ax.set_ylabel("different biomes found", color=hexc(MUT), fontsize=25)
+    f.text(0.07, 0.93, "Same distance, more biomes: walk straight", color=hexc(FG), fontsize=50, fontweight="bold", va="top")
     f.text(0.07, 0.865, f"{r['seeds'][1] - r['seeds'][0] + 1} real Minecraft 26.3 worlds, every walk {r['budget']:,} blocks from spawn, "
            f"surface biomes.\nGrid legs are 2,000 blocks long, so all walks match until the first turn. Bands: 95% range of the average.",
-           color=hexc(MUT), fontsize=19, va="top", linespacing=1.5)
+           color=hexc(MUT), fontsize=24, va="top", linespacing=1.5)
     os.makedirs(S1, exist_ok=True)
-    f.savefig(os.path.join(S1, "grid_vs_ray_curves.png"), facecolor=hexc(BG)); plt.close(f); print("wrote grid_vs_ray_curves.png")
+    nb.save_fig(f, os.path.join(S1, "grid_vs_ray_curves.png"), margin=False)
 
 
 # ---------------------------------------------------------------- maps and animations
@@ -175,7 +176,7 @@ def path_anim(w, base_ids, sx, sz, secs=16, fps=30):
     P = lambda x, z: (cx + (x - sx) * sc, cy + (z - sz) * sc)
     pts = wander(sx + 0.5, sz + 0.5, 0.35, 5600, 4, turn=0.012, seed=11)
     ids = w.biomes(pts); hits = first_hits(ids, 4)
-    base = Image.new("RGB", (1920, 1080), BG); base.paste(mapimg(base_ids, M), (40, 40)); bd = ImageDraw.Draw(base)
+    base = page(); base.paste(mapimg(base_ids, M), (40, 40)); bd = ImageDraw.Draw(base)
     bd.text((1080, 50), "How players actually look for a biome", font=F(40, "Bold"), fill=FG)
     bd.text((1080, 105), "Pick a direction. Keep going. Write down what shows up.", font=F(24), fill=MUT)
     enc, n, last = encoder(os.path.join(S1, "player_path_anim.mp4"), fps), secs * fps, None
@@ -208,7 +209,7 @@ def grid_vs_ray(w, secs=22, fps=30):
     sc = M / (2 * half)
     panels = {"grid512": (60, 170), "straight": (1000, 170)}
     titles = {"grid512": ("Grid walk", PINK), "straight": ("Straight line", YEL)}
-    base = Image.new("RGB", (1920, 1080), BG); bd = ImageDraw.Draw(base)
+    base = page(); bd = ImageDraw.Draw(base)
     bd.text((960, 40), "Same world, same number of blocks walked", font=F(44, "Bold"), fill=FG, anchor="ma")
     for k, (X, Y) in panels.items():
         base.paste(mapimg(ids, M), (X, Y)); bd.text((X, Y - 50), titles[k][0], font=F(32, "Bold"), fill=titles[k][1])
@@ -231,7 +232,7 @@ def grid_vs_ray(w, secs=22, fps=30):
 def noise_vs_static(w):
     sx, sz = w.seed(SEED); ids = w.grid(sx, sz, 1600, 16)
     rnd = np.random.default_rng(3).permutation(ids.ravel()).reshape(ids.shape)
-    im = Image.new("RGB", (1920, 1080), BG); d = ImageDraw.Draw(im)
+    im = page(); d = ImageDraw.Draw(im)
     d.text((960, 40), "Biomes stick together", font=F(46, "Bold"), fill=FG, anchor="ma")
     for k, (arr, lab, sub) in enumerate([(ids, "Real Minecraft", "made from smooth noise maps"),
                                          (rnd, "If every spot were random", "same biomes, shuffled")]):
@@ -244,7 +245,7 @@ def noise_vs_static(w):
 def turn_settings(w):
     sx, sz = w.seed(SEED); ids = w.grid(sx, sz, 2000, 8)
     M, half = 760, 2000; sc = M / (2 * half)
-    im = Image.new("RGB", (1920, 1080), BG); d = ImageDraw.Draw(im)
+    im = page(); d = ImageDraw.Draw(im)
     d.text((960, 40), "Every made-up setting is a choice I'd have to defend", font=F(42, "Bold"), fill=FG, anchor="ma")
     rng = random.Random(4)
     for k, X in enumerate((140, 1020)):
@@ -271,7 +272,7 @@ def three_ways(w):
     """V030: what counts as found. Same scale as the 4b sight bands (6 km wide)."""
     sx, sz = w.seed(SEED); half, M = 3000, 560; ids = w.grid(sx, sz, half, 12)
     sc, ang = M / (2 * half), 3.6513788485261798
-    im = Image.new("RGB", (1920, 1080), BG); d = ImageDraw.Draw(im)
+    im = page(); d = ImageDraw.Draw(im)
     d.text((960, 40), "What counts as \"found\"?", font=F(46, "Bold"), fill=FG, anchor="ma")
     for k, (rad, lab, sub) in enumerate([(0, "Stand in it", "the main ranking"), (128, "Within 8 chunks", "128 blocks"),
                                          (512, "Within 32 chunks", "512 blocks, max Java render distance")]):
@@ -303,7 +304,7 @@ def side(secs=20, fps=30):
     ids = w.grid(cx, cz, half, 2); sc = M / (2 * half)
     clip = os.path.join(SHOTS, "river_v2_1080p.mp4")
     X0, Y0 = 1060, 140
-    base = Image.new("RGB", (1920, 1080), BG); bd = ImageDraw.Draw(base)
+    base = page(); bd = ImageDraw.Draw(base)
     base.paste(mapimg(ids, M), (X0, Y0))
     bd.text((60, 40), "Same seed, same spot: the real game and Cubiomes", font=F(42, "Bold"), fill=FG)
     bd.text((60, 100), "Seed 279, x 176, z -200. Left: Minecraft 26.3. Right: Cubiomes' map of the same world.", font=F(24), fill=MUT)
@@ -345,59 +346,81 @@ def canvas():
 
 
 def outlined(d, xy, text, font, fill, stroke=8, anchor="mm"):
-    d.text(xy, text, font=font, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=(0, 0, 0))
+    """Text over footage: a dark paper-coloured edge keeps it readable on any shot."""
+    d.text(xy, text, font=font, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=BG + (255,))
 
 
-def stamp(text, sub, path, col=RED, angle=-12):
-    im = Image.new("RGBA", (1400, 500), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle([20, 20, 1380, 480], radius=30, outline=col + (255,), width=18)
-    d.text((700, 210), text, font=F(150, "Black"), fill=col + (255,), anchor="mm")
+def stamp(text, sub, path, col=RED, angle=-8):
+    """Red-marker note in a scribbled double box, tilted."""
+    im = Image.new("RGBA", (1400, 520), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for k, off in enumerate((0, 10)):
+        nb.pen(d, [(30 + off, 30 + off), (1370 - off, 40 + off), (1360 - off, 490 - off), (40 + off, 480 - off),
+                   (30 + off, 30 + off)], col + (255,), 9, amp=4, seed=k)
+    outlined(d, (700, 210), text, nb.font("hand", 170), col + (255,), 6)
     if sub:
-        d.text((700, 370), sub, font=F(80, "Black"), fill=col + (255,), anchor="mm")
+        outlined(d, (700, 380), sub, nb.font("note", 110), col + (255,), 6)
     im = im.rotate(angle, expand=True, resample=Image.BICUBIC)
     c = canvas(); c.alpha_composite(im, ((1920 - im.width) // 2, (1080 - im.height) // 2)); c.save(path)
 
 
 def side_eye(d, cx, cy, r):
-    for dx in (-r * 1.25, r * 1.25):
-        d.ellipse([cx + dx - r, cy - r * 0.62, cx + dx + r, cy + r * 0.62], fill=(255, 255, 255, 255), outline=(0, 0, 0, 255), width=6)
-        d.ellipse([cx + dx + r * 0.25, cy - r * 0.3, cx + dx + r * 0.85, cy + r * 0.3], fill=(20, 20, 20, 255))
-        d.line([(cx + dx - r, cy - r * 0.55), (cx + dx + r, cy - r * 0.75)], fill=(0, 0, 0, 255), width=10)
+    """Two doodled eyes looking sideways, in white gel pen."""
+    for k, dx in enumerate((-r * 1.25, r * 1.25)):
+        box = (cx + dx - r, cy - r * 0.62, cx + dx + r, cy + r * 0.62)
+        d.ellipse(box, fill=BG + (230,))
+        nb.circle(d, box, FG + (255,), 5, seed=k, turns=1.05)
+        d.ellipse([cx + dx + r * 0.3, cy - r * 0.28, cx + dx + r * 0.85, cy + r * 0.28], fill=FG + (255,))
+        nb.pen(d, [(cx + dx - r, cy - r * 0.6), (cx + dx + r, cy - r * 0.85)], FG + (255,), 6, seed=k + 3)
 
 
 def crown(path):
-    c = canvas(); d = ImageDraw.Draw(c); u = 26; X, Y = 960 - 8 * u, 300  # pixel-art crown, 16x10 units
-    gold, dark, gem = (255, 205, 60, 255), (190, 130, 20, 255), (230, 40, 70, 255)
-    rows = ["X......XX......X", "XX....XXXX....XX", "XXX..XXXXXX..XXX", "XXXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXXX",
-            "XXGXXXXGGXXXXGXX", "XXXXXXXXXXXXXXXX", "DDDDDDDDDDDDDDDD"]
-    for j, row in enumerate(rows):
-        for i, ch in enumerate(row):
-            if ch != ".":
-                col = {"X": gold, "D": dark, "G": gem}[ch]
-                d.rectangle([X + i * u, Y + j * u, X + (i + 1) * u - 1, Y + (j + 1) * u - 1], fill=col)
+    """A doodled crown: white-pen outline, highlighter-yellow fill, three red gems."""
+    c = canvas(); d = ImageDraw.Draw(c)
+    pts = [(760, 560), (740, 330), (850, 450), (960, 290), (1070, 450), (1180, 330), (1160, 560)]
+    d.polygon(pts, fill=YEL + (235,))
+    nb.pen(d, pts + [pts[0]], FG + (255,), 8, amp=2.5, seed=1)
+    nb.pen(d, [(770, 515), (1150, 515)], FG + (255,), 5, seed=2)
+    for x in (850, 960, 1070):
+        d.ellipse([x - 18, 480, x + 18, 516], fill=RED + (255,))
     c.save(path)
 
 
+def scrap(c, box, seed=0):
+    """A torn notebook scrap (with tape) pasted onto the overlay canvas at box."""
+    x0, y0, x1, y1 = box
+    c.alpha_composite(nb.strip(x1 - x0, y1 - y0, seed=seed), (x0 - 20, y0 - 20))
+
+
 def titles_stack(fps=30, secs=16):
-    """V006: the five titles stack up, each "real" bigger, then a sixth one types itself."""
+    """V006: the five titles get written down one by one, each "real" bigger, then a sixth one in red pen."""
     titles = [("The Rarest Biome in Minecraft", 0), ("the rarest biome in Minecraft 1.17", 0),
               ("The REAL Rarest Biome in Minecraft", 1), ("the REAL, real rarest biome in Minecraft", 2),
               ("the REAL, real, real rarest biome in Minecraft", 3)]
     sixth = "the REAL, real, real, real rarest biome...?"
     enc, last = encoder(os.path.join(GAGS, "V006_titles_stack.mp4"), fps), None
+    bg = nb.paper()
     for f in range(secs * fps):
-        t = f / fps; im = Image.new("RGB", (1920, 1080), BG); d = ImageDraw.Draw(im)
+        t = f / fps; hi = Image.new("RGBA", bg.size, (0, 0, 0, 0)); hd = ImageDraw.Draw(hi)
+        rows = []
         for i, (txt, reals) in enumerate(titles):
             if t < 0.6 + i * 0.9:
                 continue
-            pop = min(1, (t - 0.6 - i * 0.9) / 0.25); sz = int((40 + reals * 9) * (0.6 + 0.4 * pop))
-            Y = 120 + i * 140
-            d.rounded_rectangle([200, Y - 10, 1720, Y + 100], radius=18, fill=(28, 33, 42))
-            d.text((240, Y + 45), txt, font=F(sz, "Bold"), fill=YEL if reals else FG, anchor="lm")
+            pop = min(1, (t - 0.6 - i * 0.9) / 0.25); sz = int((48 + reals * 10) * (0.6 + 0.4 * pop))
+            Y = 130 + i * 140
+            if reals:
+                w = nb.font("hand", sz).getlength(txt)
+                nb.highlight(hd, (240, Y + 74, 240 + w, Y + 90), YEL, seed=i)
+            rows.append((Y, txt, sz))
+        im = Image.alpha_composite(bg.convert("RGBA"), hi).convert("RGB"); d = ImageDraw.Draw(im)
+        for i, (Y, txt, sz) in enumerate(rows):
+            nb.text(d, (225, Y + 50), f"{i + 1}.", "hand", 44, MUT, "rm")
+            nb.text(d, (240, Y + 50), txt, "hand", sz, FG, "lm")
         if t > 6.0:
-            n = min(len(sixth), int((t - 6.0) * 22)); Y = 120 + 5 * 140
-            d.rounded_rectangle([200, Y - 10, 1720, Y + 100], radius=18, outline=RED, width=4)
-            d.text((240, Y + 45), sixth[:n] + ("|" if f % 20 < 10 else ""), font=F(54, "Bold"), fill=RED, anchor="lm")
+            n = min(len(sixth), int((t - 6.0) * 22)); Y = 130 + 5 * 140
+            nb.text(d, (225, Y + 50), "6.", "hand", 44, RED, "rm")
+            nb.text(d, (240, Y + 50), sixth[:n] + ("|" if f % 20 < 10 else ""), "hand", 62, RED, "lm")
+            if n == len(sixth):
+                nb.circle(d, (200, Y - 10, 1700, Y + 115), RED, 5, seed=7)
         enc.stdin.write(im.tobytes()); last = im
     enc.stdin.close(); enc.wait(); last.save(os.path.join(GAGS, "V006_titles_stack_final.png"))
 
@@ -405,27 +428,32 @@ def titles_stack(fps=30, secs=16):
 def gags():
     os.makedirs(GAGS, exist_ok=True); G = lambda n: os.path.join(GAGS, n)
     stamp("SOURCE:", "trust me bro", G("V011_trust_me_bro_stamp.png"))
-    c = canvas(); d = ImageDraw.Draw(c); outlined(d, (960, 470), "43%", F(330, "Black"), RED + (255,), 14)
-    outlined(d, (960, 700), "oops", F(90, "Bold"), FG + (255,), 8); c.save(G("V041_43_percent_oops.png"))
-    c = canvas(); d = ImageDraw.Draw(c); outlined(d, (960, 470), "nuanced", F(220, "Black"), YEL + (255,), 12)
-    d.text((960, 650), "(very)", font=F(60, "Bold"), fill=MUT + (255,), anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0))
-    c.save(G("V032_nuanced.png"))
-    c = canvas(); d = ImageDraw.Draw(c); side_eye(d, 1640, 900, 60)
-    outlined(d, (1640, 1010), "no judgement", F(44, "Bold"), FG + (255,), 6); c.save(G("V033_no_judgement.png"))
     c = canvas(); d = ImageDraw.Draw(c)
-    d.rounded_rectangle([560, 870, 1360, 1000], radius=24, fill=(0, 0, 0, 190))
-    d.text((960, 935), "four hours for this", font=F(64, "Bold"), fill=FG + (255,), anchor="mm"); c.save(G("V052_four_hours_for_this.png"))
+    outlined(d, (960, 470), "43%", nb.font("hand", 340), RED + (255,), 8)
+    nb.circle(d, (560, 300, 1360, 650), RED + (255,), 10, seed=4)
+    outlined(d, (1340, 760), "oops", nb.font("note", 100), FG + (255,), 6, "lm")
+    nb.arrow(d, (1330, 750), (1240, 655), FG + (255,), 6, seed=2); c.save(G("V041_43_percent_oops.png"))
+    c = canvas(); hl = Image.new("RGBA", c.size, (0, 0, 0, 0))
+    nb.highlight(ImageDraw.Draw(hl), (600, 555, 1320, 585), YEL, seed=3); c.alpha_composite(hl)
+    d = ImageDraw.Draw(c)
+    outlined(d, (960, 450), "nuanced", nb.font("hand", 240), FG + (255,), 8)
+    outlined(d, (960, 660), "(very)", nb.font("note", 70), MUT + (255,), 5)
+    c.save(G("V032_nuanced.png"))
+    c = canvas(); d = ImageDraw.Draw(c); side_eye(d, 1640, 890, 60)
+    outlined(d, (1640, 1005), "no judgement", nb.font("note", 50), FG + (255,), 5); c.save(G("V033_no_judgement.png"))
+    c = canvas(); scrap(c, (560, 860, 1360, 1010), seed=5); d = ImageDraw.Draw(c)
+    nb.text(d, (960, 935), "four hours for this", "hand", 70, FG, "mm"); c.save(G("V052_four_hours_for_this.png"))
     for k, sub in enumerate(("", "blocks walked: a lot")):
-        c = canvas(); d = ImageDraw.Draw(c); d.rounded_rectangle([1400, 40, 1880, 170 if sub else 110], radius=18, fill=(0, 0, 0, 190))
-        d.text((1430, 75), "worlds walked: 215,000", font=F(34, "Bold"), fill=YEL + (255,), anchor="lm")
+        c = canvas(); scrap(c, (1380, 40, 1880, 180 if sub else 120), seed=6); d = ImageDraw.Draw(c)
+        nb.text(d, (1410, 82), "worlds walked: 215,000", "hand", 40, FG, "lm")
         if sub:
-            d.text((1430, 135), sub, font=F(30), fill=FG + (255,), anchor="lm")
+            nb.text(d, (1410, 145), sub, "note", 34, RED, "lm")
         c.save(G(f"V037_counter_{k + 1}.png"))
     crown(G("SPOILER_V056_crown.png"))
-    c = canvas(); d = ImageDraw.Draw(c)
-    d.rounded_rectangle([160, 380, 1760, 700], radius=30, fill=(18, 18, 18, 235))
-    d.text((960, 500), "the REAL, real, real, real rarest biome", font=F(72, "Bold"), fill=FG + (255,), anchor="mm")
-    d.text((960, 610), "Minecraft 26.3, proven", font=F(40), fill=MUT + (255,), anchor="mm")
+    c = canvas(); scrap(c, (160, 380, 1760, 700), seed=8); d = ImageDraw.Draw(c)
+    nb.text(d, (960, 500), "the REAL, real, real, real rarest biome", "hand", 80, FG, "mm")
+    nb.underline(d, 260, 1660, 560, RED, 5, seed=9)
+    nb.text(d, (960, 625), "Minecraft 26.3, proven", "note", 46, MUT, "mm")
     c.save(G("V083_real_real_real_real_title.png"))
     titles_stack()
     print("wrote gags to", GAGS)

@@ -2,14 +2,16 @@
 channel and date big on screen. Plus V001's wall: all five shorts playing side by side, each titled.
 Replaces the YouTube auto-thumbnails, which are random frames with no title.
 Run from this folder:  python camman_cards.py   ->  ../00_cold_open/camman18/cards/camman_*.mp4"""
-import json, os, subprocess, tempfile
+import json, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "00_cold_open", "camman18")
 OUT = os.path.join(SRC, "cards")
-FONT = os.path.join(HERE, "..", "..", "edit", ".tools", "inter", "extras", "ttf", "Inter-Bold.ttf")
+sys.path.insert(0, HERE)
+import nbstyle as nb  # noqa: E402
+FONT = nb.font_path("hand")
 W, H, FPS, LENGTH = 1920, 1080, 60, 14.0
-YELLOW, WHITE = (255, 225, 77), (255, 255, 255)
+YELLOW, WHITE = nb.YELLOW, nb.INK
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 # video id -> where its card starts playing. Picked by eye: the stretch after the line we quote, no mushroom fields
@@ -88,9 +90,11 @@ def card_text(title, date, panel=(130, 1090)):
     from PIL import ImageFont
 
     def draw(d):
+        for x in range(0, 1200, 8):  # dark wash behind the text, fading out toward the video
+            d.rectangle([x, 0, x + 8, H], fill=nb.PAPER + (int(190 * (1 - x / 1200) ** 1.5),))
         x0, x1 = panel
         size, lines = wrap_title(title, x1 - x0)
-        f, small = ImageFont.truetype(FONT, size), ImageFont.truetype(FONT, 44)
+        f, small = ImageFont.truetype(FONT, size), nb.font("note", 50)
         lh = round(size * 1.15)
         top = (H - (70 + lh * len(lines))) / 2
         _shadowed(d, (x0, top), f"camman18 · {date}", small, YELLOW)
@@ -117,7 +121,7 @@ def render_card(vid, tmp):
     fw = round(fh * 9 / 16)
     ss = clamp_start(STARTS.get(vid_id, 0.0), LENGTH, dur)
     fc = (f"[0:v]fps={FPS},split[a][b];"
-          f"[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=30:3,eq=brightness=-0.28[bg];"
+          f"[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=30:3,eq=brightness=-0.42[bg];"
           f"[b]scale={fw}:{fh}[fg];[bg][fg]overlay={W - 150 - fw}:{(H - fh) // 2}[v0];"
           f"[v0][1:v]overlay=0:0,format=yuv420p[v]")
     ff("-ss", f"{ss:.3f}", "-i", mp4, "-loop", "1", "-i", png, "-filter_complex", fc, "-map", "[v]", *enc(out))
@@ -133,18 +137,20 @@ def render_wall(vids, tmp):
     def draw(d):
         for (x, y, w, h), (_, _, title, date, _) in zip(tiles, vids):
             size, lines = wrap_title(title, w, sizes=(34, 30, 26), max_lines=3)
-            f, small = ImageFont.truetype(FONT, size), ImageFont.truetype(FONT, 26)
+            f, small = ImageFont.truetype(FONT, size), nb.font("note", 30)
             ty = y + h + 18
             _shadowed(d, (x + w / 2, ty), date, small, YELLOW, anchor="ma")
             for k, l in enumerate(lines):
                 _shadowed(d, (x + w / 2, ty + 40 + k * round(size * 1.2)), l, f, WHITE, anchor="ma")
     _text_png(png, draw)
-    args, fc, last = [], [f"color=c=0x0E1116:s={W}x{H}:r={FPS}[c0]"], "c0"
+    bgp = os.path.join(tmp, "paper.png"); nb.paper(margin=False).save(bgp)
+    args, fc, last = [], [], "c0"
     for k, ((vid_id, mp4, _, _, dur), (x, y, w, h)) in enumerate(zip(vids, tiles)):
         args += ["-ss", f"{clamp_start(STARTS.get(vid_id, 0.0), LENGTH, dur):.3f}", "-i", mp4]
         fc.append(f"[{k}:v]fps={FPS},scale={w}:{h}[t{k}];[{last}][t{k}]overlay={x}:{y}:shortest=1[c{k + 1}]")
         last = f"c{k + 1}"
-    args += ["-loop", "1", "-i", png]
+    args += ["-loop", "1", "-i", png, "-loop", "1", "-framerate", str(FPS), "-i", bgp]
+    fc.insert(0, f"[{len(vids) + 1}:v]fps={FPS},format=yuv420p[c0]")
     fc.append(f"[{last}][{len(vids)}:v]overlay=0:0,format=yuv420p[v]")
     ff(*args, "-filter_complex", ";".join(fc), "-map", "[v]", *enc(out))
     return out

@@ -1,7 +1,7 @@
 """V007 push-ins: start on the whole page, ease in on the highlighted claim, darken the rest with a vignette.
 Input: forum_wiki/<name>@2x.png (3840x2160) and claims.json from the capture script. Runs in WSL or anywhere with
 numpy + Pillow + ffmpeg:  python3 zoom.py"""
-import json, os, subprocess
+import json, os, subprocess, sys
 
 ASPECT = 16 / 9
 
@@ -39,7 +39,8 @@ def render(folder, secs=6.0, fps=30, hold0=0.1, move=0.7):
     import numpy as np
     from PIL import Image, ImageDraw, ImageFont
     here = os.path.dirname(os.path.abspath(__file__))
-    font = ImageFont.truetype(os.path.join(here, "..", "..", "edit", ".tools", "inter", "extras", "ttf", "Inter-Bold.ttf"), 30)
+    sys.path.insert(0, here); import nbstyle as nb
+    font = nb.font("hand", 52)
     claims = json.load(open(os.path.join(folder, "claims.json")))
     ys, xs = np.mgrid[0:1080, 0:1920].astype(np.float32)
     for name, claim in claims.items():
@@ -61,8 +62,13 @@ def render(folder, secs=6.0, fps=30, hold0=0.1, move=0.7):
             dark = (0.78 * t) * np.clip(np.hypot(dx, dy) / 420, 0, 1) ** 0.9
             a = (np.asarray(im, np.float32) * (1 - dark[..., None])).astype(np.uint8)
             im = Image.fromarray(a); d = ImageDraw.Draw(im)
-            d.rounded_rectangle([40, 1000, 60 + d.textlength(SITES[name], font=font) + 20, 1050], radius=12, fill=(0, 0, 0))
-            d.text((60, 1025), SITES[name], font=font, fill=(255, 225, 77), anchor="lm")
+            tw = int(d.textlength(SITES[name], font=font)) + 60
+            im = im.convert("RGBA"); im.alpha_composite(nb.strip(tw, 84, seed=len(name)), (20, 950)); d = ImageDraw.Draw(im)
+            d.text((70, 1012), SITES[name], font=font, fill=nb.INK, anchor="lm")
+            ring = min(1.0, max(0.0, (f / fps - hold0 - move - 0.15) / 0.5))  # red pen circles the claim once the zoom lands
+            if ring > 0:
+                nb.circle(d, (cx0 - 40, cy0 - 28, cx1 + 40, cy1 + 28), nb.RED, 6, seed=3, turns=1.15 * ring)
+            im = im.convert("RGB")
             enc.stdin.write(im.tobytes()); last = im
         enc.stdin.close(); enc.wait(); last.save(os.path.join(folder, f"{name}_zoom_final.png")); print("wrote", out)
 

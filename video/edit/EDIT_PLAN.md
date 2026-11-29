@@ -27,6 +27,23 @@ rec/*.wav --(vo.run all)--> work/vo_edit.wav (tight VO) + work/rough_cut.fcpxml 
   their lines. Color, effects, keyframes, transitions, titles and volume don't carry over: do those last, in Resolve.
 - **Tests:** `.venv\Scripts\python -m pytest` in `video/edit` (parser, take picker, cut list, FCPXML).
 
+## The look: dark notebook
+
+Every generated visual (charts, maps, lower thirds, gags, title card, camman18 cards, site push-ins) is drawn through
+`video/assets/_generator/nbstyle.py`: a dark grid notebook page, white gel-pen handwriting, coral red pen for corrections
+and jokes, highlighter bars (green = the one we are talking about). Biome colours stay the Cubiomes ones so charts match
+the maps. Fonts are one setting (`FONT_FILES` in nbstyle.py). To regenerate everything after a style change:
+
+```
+cd videossets\_generator
+python charts.py; python camman_cards.py; python zoom.py; python ..\..\edit\make_title.py
+wsl -d Ubuntu-D -- bash -lc "cd /mnt/d/Coding/Minecraft/mc-biome-rarity/video/assets/_generator && python3 maps.py heat band grid ray && python3 dotgrid.py && python3 simple.py && python3 justify.py charts gags maps side"
+```
+
+The WSL half needs `~/viz2/viz` (Cubiomes, built from viz.c); its map and ray outputs are cached in `_generator/out/cache`.
+The previous flat style is kept in `video/assets/_backup_flat_style_2026-11-29/`. Then `vo.run timeline` (push-ins on
+stills re-render on their own) and `make_preview.py`.
+
 ## What the rough cut gives you, and what's left to do by hand in Resolve
 
 The import places every visual and the VO. The finishing passes are yours, in this order:
@@ -34,7 +51,7 @@ The import places every visual and the VO. The finishing passes are yours, in th
 1. **Picture fit:** stills come in scaled to fit. `SPOILER_ranking_all56_step_on_it.png` (V077, V083) is 1920x2160: add a
    slow vertical pan (Inspector > Transform, keyframe Position Y). Vertical camman clips: Inspector zoom to fill, or
    put them over a blurred copy of themselves.
-2. **Motion on stills:** a slow push-in (zoom 1.00 to 1.06 over the shot) on every chart keeps them alive.
+2. **Motion on stills:** already baked in (slow push-in, at most 6%, on every still).
 3. **Gags** (see the list below): Text+ titles and freeze frames.
 4. **Music** is already on A2 (see below); add SFX.
 5. **Color:** the game footage is clean, so a light contrast bump is enough. Pick one of the bright or `_dark` cave clips

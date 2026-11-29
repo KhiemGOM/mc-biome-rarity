@@ -22,7 +22,11 @@ def test_long_title_wraps_and_every_line_fits():
 def test_font_shrinks_when_lines_would_run_out():
     t = "the REAL, real, real rarest biome in Minecraft..."
     big, _ = wrap_title(t, 2000, sizes=(90, 60), max_lines=4)
-    small, lines = wrap_title(t, 600, sizes=(90, 60), max_lines=3)  # 90 px needs 5 lines here, 60 px needs 3
+    # a panel width where 90 px needs more than 3 lines but 60 px fits in 3 (found from the font's own metrics, so the
+    # test holds whichever handwriting font nbstyle uses)
+    lines_at = lambda size, w: len(wrap_title(t, w, sizes=(size,), max_lines=99)[1])
+    w = next(w for w in range(200, 2000, 10) if lines_at(90, w) > 3 and lines_at(60, w) <= 3)
+    small, lines = wrap_title(t, w, sizes=(90, 60), max_lines=3)
     assert small < big and len(lines) <= 3
 
 
