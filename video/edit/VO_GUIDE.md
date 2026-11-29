@@ -25,6 +25,9 @@ as replies to him. Leave a little quiet before and after each line: it gets trim
    ```
    With labels, every line is found exactly where you pressed the key, the last take wins, and changed wording or
    ad-libs are fine. Only lines you never reached show up as `MISSING`.
+   Reword freely: whisper transcribes your kept take of each line and writes your exact words back into
+   `VIDEO_SCRIPT.md` (same line ids, so cuts and tweaks still line up). It prints every line it changed; `git diff`
+   shows the old wording. Music cues find their lines even after a small rewording.
 5. In Resolve: **File > Import > Timeline**, pick `video/edit/work/rough_cut.fcpxml`.
 
 Tip: press Space right before you start the line, not after you finish the previous one mid-breath. The tool trims the

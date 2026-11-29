@@ -3,7 +3,8 @@
   .venv\\Scripts\\python -m vo.run readscript            # VO_READ.md (teleprompter) + work/lines.json
   .venv\\Scripts\\python -m vo.run scratch               # robot scratch VO (offline Windows voice), for testing the cut
   .venv\\Scripts\\python -m vo.run align <rec.wav ...>   # clean, transcribe, keep the last good take of each line,
-                                                       # write work/vo_edit.wav (tight VO) + work/vo_edit_map.json
+                                                       # write work/vo_edit.wav (tight VO) + work/vo_edit_map.json;
+                                                       # with teleprompter labels, your words go back into the script
   .venv\\Scripts\\python -m vo.run timeline              # work/rough_cut.fcpxml from cuts.csv + work/music_bed.wav
   .venv\\Scripts\\python -m vo.run all <rec.wav ...>     # align + timeline
 """
@@ -137,6 +138,24 @@ def transcribe(wav):
     return words
 
 
+def write_back(clean, takes):
+    """Your kept takes, transcribed, replace their lines in VIDEO_SCRIPT.md (you ad-lib, the script follows)."""
+    from .writeback import rewrite_script, spoken_text
+    words = transcribe(clean)
+    old = open(SCRIPT, encoding="utf-8", newline="").read()
+    new, changed, skipped = rewrite_script(old, {i: spoken_text(words, a, b) for i, (a, b) in takes.items()})
+    if changed:
+        open(SCRIPT, "w", encoding="utf-8", newline="").write(new)
+        cmd_readscript()
+    before = {i.id: i.text for i in parse(old)}
+    after = {i.id: i.text for i in parse(new)}
+    print(f"VIDEO_SCRIPT.md: {len(changed)} lines now say what you said" + (" (git diff shows the old wording)" if changed else ""))
+    for i in changed:
+        print(f"  {i}: {before[i]}\n     -> {after[i]}")
+    if skipped:
+        print("  kept as written (no usable transcript):", ", ".join(skipped))
+
+
 def cmd_align(*recs):
     os.makedirs(WORK, exist_ok=True)
     if len(recs) == 1:
@@ -159,6 +178,7 @@ def cmd_align(*recs):
         files = [([tuple(x) for x in json.load(open(p))["labels"]], probe(r)) for p, r in zip(lab, recs)]
         res, missing = label_takes(files, ids, src, SR)
         print(f"using teleprompter labels from {len(files)} file(s)")
+        write_back(clean, res)
     else:
         if any(os.path.exists(p) for p in lab):
             print("note: only some recordings have teleprompter labels, so transcribing all of them instead")

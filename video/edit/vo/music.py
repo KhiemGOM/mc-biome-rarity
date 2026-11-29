@@ -2,7 +2,7 @@
 muted on the cue lines, faded at every section change. Written to work/music_bed.wav and placed on A2.
 
 Cue lines are found by a piece of their text, not their ID, so renumbering the script doesn't break them."""
-import glob, os, subprocess, wave
+import glob, os, re, subprocess, wave
 import numpy as np
 
 CR = 100                 # control rate of the gain curve, Hz
@@ -36,8 +36,20 @@ def speech_spans(items, times):
     return [tuple(times[it.id]) for it in items if it.kind in ("vo", "clip") and it.id in times]
 
 
+def _norm(s):
+    return " ".join(re.sub(r"[^\w\s]", " ", s.lower()).split())
+
+
 def find_line(items, text):
-    hits = [it.id for it in items if it.kind == "vo" and text in it.text]
+    """The one voice line containing text: exactly, else ignoring case and punctuation, else a close match (your
+    recorded wording gets written back into the script, so cue lines may be slightly reworded)."""
+    vo = [it for it in items if it.kind == "vo"]
+    hits = [it.id for it in vo if text in it.text] or [it.id for it in vo if _norm(text) in _norm(it.text)]
+    if not hits:
+        from rapidfuzz import fuzz
+        scored = sorted(((fuzz.partial_ratio(_norm(text), _norm(it.text)), it.id) for it in vo), reverse=True)
+        if scored and scored[0][0] >= 85 and (len(scored) == 1 or scored[0][0] - scored[1][0] >= 10):
+            hits = [scored[0][1]]
     if not hits:
         raise ValueError(f"music cue: no script line contains {text!r}")
     if len(hits) > 1:

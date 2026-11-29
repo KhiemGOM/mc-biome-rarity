@@ -134,3 +134,23 @@ def test_music_ducks_under_clips_too():
     its2 = its() + [Item("K001", "clip", "1", "camman talking", clip=("abc", 0.0, 3.0))]
     t = dict(TIMES, K001=(21.0, 24.0))
     assert (21.0, 24.0) in speech_spans(its2, t)
+
+
+# after your take is written back into the script, cue lines are worded the way you said them
+def reworded():
+    return [Item("V001", "vo", "0", "Hello there."), Item("V002", "vo", "0", "proven within a margin that I get to pick"),
+            Item("V003", "vo", "1", "What does rare even mean?"), Item("V004", "vo", "1", "and number one")]
+
+
+def test_find_line_ignores_case_and_punctuation():
+    assert find_line(reworded(), "Proven, within a margin") == "V002"
+    assert find_line(reworded(), "And number one.") == "V004"
+
+
+def test_find_line_survives_a_small_rewording():
+    assert find_line(reworded(), "Proven, within a margin I get to pick.") == "V002"
+
+
+def test_find_line_still_refuses_an_unrelated_line():
+    with pytest.raises(ValueError, match="Mushroom fields"):
+        find_line(reworded(), "Mushroom fields. A hundred")
