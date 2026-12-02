@@ -56,7 +56,7 @@ Oh, okay. Sure. Makes sense. New version, new biome, new answer. Totally accepta
 
 [VISUAL: windswept gravelly hills short thumbnail]
 
-Oops.
+"A month ago." That was January. This is June. And "oops"?
 
 [CLIP: ZnfLg6UiDYw 39.30-41.93 "meaning the rarest biome in Minecraft by surface area,"]
 

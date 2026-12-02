@@ -26,7 +26,7 @@
 
 *(camman: "The rarest biome in Minecraft isn't the Pale Garden. I did say this like, a month ago, oops,")*
 
-**V007**  Oops.
+**V007**  "A month ago." That was January. This is June. And "oops"?
 
 *(camman: "meaning the rarest biome in Minecraft by surface area,")*
 
