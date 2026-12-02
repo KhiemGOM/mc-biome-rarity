@@ -4,11 +4,11 @@
 
 *(camman: "What's the rarest biome in Minecraft?")*
 
-**V001**  If you've ever googled that, you've watched camman18. And if you've watched camman18, you've watched him change his answer. A lot.
+**V001**  If you've ever googled that, you've watched camman18. And if you've watched camman18, you've watched him change his answer. A lot. A lot of times.
 
-**V002**  2021.
+**V002**  This is him in 2021.
 
-*(camman: "The rarest biome is actually the Modified Jungle Edge")*
+*(camman: "The rarest biome is actually the Modified Jungle Edge and only covers 0.0001% of the world.")*
 
 **V003**  A couple of months later.
 
@@ -16,13 +16,13 @@
 
 *(camman: "The rarest biome in Minecraft is the Modified Jungle's Edge")*
 
-**V004**  Still modified jungle edge. Consistent. Respect.
+**V004**  Still modified jungle edge. You know what? Consistent. I respect it.
 
-**V005**  Then, 2026: "The REAL Rarest Biome in Minecraft."
+**V005**  Then 2026 is when it all goes downhill. It starts with a short called "The REAL Rarest Biome in Minecraft." REAL in all caps.
 
 *(camman: "And in first place, the pale garden?")*
 
-**V006**  Oh. So the first two were fake?
+**V006**  Oh, okay. Sure. Makes sense. New version, new biome, new answer. Totally acceptable. Nice.
 
 *(camman: "The rarest biome in Minecraft isn't the Pale Garden. I did say this like, a month ago, oops,")*
 
@@ -32,7 +32,7 @@
 
 *(camman: "is the windswept gravelly hills.")*
 
-**V008**  "The REAL, real rarest biome." Okay.
+**V008**  "The REAL, real rarest biome." Real, real this time. Okay. Let's see.
 
 *(camman: "While the windswept Gravely Hills takes up the least amount of the Minecraft world, it's not exactly the rarest biome.")*
 
@@ -40,7 +40,7 @@
 
 *(camman: "And by this metric, the rarest biome")*
 
-*(camman: "is the Eroded Badlands.")*
+*(camman: "the Eroded Badlands.")*
 
 **V010**  Five videos. Four answers. Three reals. Camman, I love you, but the next one is going to be "the REAL, real, real, real rarest biome", and at some point that stops being a title and starts being a cry for help.
 

@@ -33,6 +33,20 @@ as replies to him. Leave a little quiet before and after each line: it gets trim
 Tip: press Space right before you start the line, not after you finish the previous one mid-breath. The tool trims the
 silence and the key click, so a small pause after the press is fine.
 
+## Recording on your phone (better mic)
+
+Bluetooth headset mics record in call mode (muffled, noisy). A phone held 15 to 20 cm away sounds far better. Keep the
+laptop take running too: it carries the teleprompter labels, and the phone file gets synced to it.
+
+1. Phone: voice recorder app, best quality, Do Not Disturb on. Start it first.
+2. Laptop: Audacity + teleprompter as usual (S, Space per line, R retakes). Optional: one clap at the start.
+3. Stop both. Export Audacity to `rec\part0.wav` (Ctrl+Shift+E), copy the phone file to `rec\part0_phone.m4a`.
+4. `.venv\Scripts\python -m vo.phonesync rec\part0.wav rec\part0_phone.m4a` (finds the offset and clock drift,
+   writes `rec\part0_phone.wav` + labels), then `.venv\Scripts\python -m vo.run all rec\part0_phone.wav`.
+
+The teleprompter shows context for each line: what camman just said, what is on screen, any gag, and in yellow the
+camman clip that comes right after (leave a beat for it).
+
 ## Without the teleprompter (plain Audacity)
 
 1. Open **Audacity** (already installed). Set the project rate (bottom left) to **48000 Hz** and the track to **mono**.

@@ -230,3 +230,74 @@ def test_recording_always_starts_at_the_end_of_the_project():
     p.do = lambda c: sent.append(c) or ""
     p.record()
     assert sent[-1] == "Record1stChoice:" and any(c.startswith("CursProjectEnd") for c in sent[:-1])
+
+
+# --- context on screen: what camman just said, what's on screen, what comes after
+from vo.prompter import line_context
+from vo.script_lines import parse
+
+CTX = """## 0. Cold open
+
+[CLIP: AAA 0-2 "What's the rarest biome?"]
+
+[VISUAL: thumbnail wall]
+
+If you've ever googled that.
+
+[GAG: titles stack up]
+
+[VISUAL: the 2021 short]
+
+2021.
+
+[CLIP: AAA 7-16 "It's modified jungle edge."]
+
+[CLIP: AAA 20-22 "Covers 0.0001%."]
+
+[VISUAL: the 1.17 video]
+
+A couple of months later.
+
+[VISUAL: title card]
+
+## 1. What rare means
+
+First problem.
+"""
+
+
+def ctx():
+    return line_context(parse(CTX))
+
+
+def test_visual_shows_without_its_tag():
+    assert ctx()["V001"]["visual"] == ["thumbnail wall"]
+
+
+def test_camman_cue_before_the_line():
+    assert ctx()["V001"]["before"] == ["What's the rarest biome?"]
+
+
+def test_several_clips_before_a_line_in_order():
+    assert ctx()["V003"]["before"] == ["It's modified jungle edge.", "Covers 0.0001%."]
+
+
+def test_cues_do_not_leak_into_later_lines():
+    assert ctx()["V002"]["before"] == []
+
+
+def test_what_camman_says_right_after():
+    assert ctx()["V002"]["after"] == ["It's modified jungle edge.", "Covers 0.0001%."]
+    assert ctx()["V001"]["after"] == []
+
+
+def test_gag_shows_on_its_line():
+    assert ctx()["V001"]["gags"] == ["titles stack up"]
+
+
+def test_silent_card_before_a_line_counts_as_its_visual():
+    assert ctx()["V004"]["visual"] == ["(card) title card"]
+
+
+def test_every_spoken_line_has_an_entry():
+    assert set(ctx()) == {"V001", "V002", "V003", "V004"}

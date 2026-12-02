@@ -58,6 +58,31 @@ class AudacityPipe:
         self.do(f'Export2: Filename="{path}" NumChannels=1')
 
 
+def _strip_tag(s):
+    for tag in ("VISUAL:", "GAG:"):
+        if s.startswith(tag):
+            return s[len(tag):].strip()
+    return s.strip()
+
+
+def line_context(items):
+    """{line id: {"before", "after": camman's quotes right before / right after the line, "visual": what's on screen
+    (a silent card just before counts, marked "(card)"), "gags": [GAG]s}} from the parsed script."""
+    out, pending_clips, pending_cards, last = {}, [], [], None
+    for it in items:
+        if it.kind == "clip":
+            pending_clips.append(it.text)
+            if last:
+                out[last]["after"].append(it.text)
+        elif it.kind == "card":
+            pending_cards += ["(card) " + _strip_tag(v) for v in it.visuals]
+        elif it.kind == "vo":
+            out[it.id] = {"before": pending_clips, "after": [], "gags": [_strip_tag(g) for g in it.gags],
+                          "visual": pending_cards + [_strip_tag(v) for v in it.visuals]}
+            pending_clips, pending_cards, last = [], [], it.id
+    return out
+
+
 class Session:
     """What the keys do, independent of the window (tested with a fake client)."""
 
@@ -179,8 +204,10 @@ def main():
     a = sys.argv[1:]
     start_id = a[a.index("--from") + 1] if "--from" in a else None
     names = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] != "--from")]
-    vo = [i for i in items() if i.kind == "vo"]
+    every = items()
+    vo = [i for i in every if i.kind == "vo"]
     by = {i.id: i for i in vo}
+    context = line_context(every)
     try:
         client = AudacityPipe()
     except OSError:
@@ -188,11 +215,13 @@ def main():
     out = os.path.join(REC, names[0]) if names else None
     s = Session([i.id for i in vo], client, start=[i.id for i in vo].index(start_id) if start_id else 0, out=out)
 
-    BG, FG, DIM, RED, MUT = "#0E1116", "#F2F4F8", "#5B6575", "#FF5A5A", "#97A3B6"
+    BG, FG, DIM, RED, MUT, CUE = "#0E1116", "#F2F4F8", "#5B6575", "#FF5A5A", "#97A3B6", "#FFD166"
     root = tk.Tk(); root.title("Teleprompter"); root.configure(bg=BG); root.geometry("1400x800")
     size = [44]
     top = tk.Label(root, bg=BG, fg=MUT, font=("Segoe UI", 16), anchor="w"); top.pack(fill="x", padx=40, pady=(20, 0))
-    cur = tk.Label(root, bg=BG, fg=FG, justify="left", anchor="nw"); cur.pack(fill="both", expand=True, padx=60, pady=20)
+    ctx = tk.Label(root, bg=BG, fg=MUT, justify="left", anchor="nw", font=("Segoe UI", 15)); ctx.pack(fill="x", padx=60, pady=(14, 0))
+    cur = tk.Label(root, bg=BG, fg=FG, justify="left", anchor="nw"); cur.pack(fill="both", expand=True, padx=60, pady=(10, 10))
+    aft = tk.Label(root, bg=BG, fg=CUE, justify="left", anchor="nw", font=("Segoe UI", 15)); aft.pack(fill="x", padx=60, pady=(0, 10))
     nxt = tk.Label(root, bg=BG, fg=DIM, justify="left", anchor="nw"); nxt.pack(fill="x", padx=60)
     bot = tk.Label(root, bg=BG, fg=DIM, font=("Segoe UI", 12), anchor="w",
                    text="S record/stop   Space/Right next   R retake   P listen back   Left back   Up/Down size   Esc quit")
@@ -203,7 +232,12 @@ def main():
         w = max(400, root.winfo_width() - 140)
         rec = "  ● REC" if s.recording else ""
         top.config(text=f"{it.section}   {it.id}  ({s.idx + 1}/{len(s.ids)}){rec}     {s.status}", fg=RED if s.recording else MUT)
+        c = context.get(it.id, {})
+        lines = [f'camman just said: "{q}"' for q in c.get("before", [])]
+        lines += [f"on screen: {v}" for v in c.get("visual", [])] + [f"gag: {g}" for g in c.get("gags", [])]
+        ctx.config(text="\n".join(lines), wraplength=w)
         cur.config(text=it.text + ("\n\n(pause)" if it.pause_after else ""), font=("Segoe UI", size[0]), wraplength=w)
+        aft.config(text="\n".join(f'then camman: "{q}"  (pause for it)' for q in c.get("after", [])), wraplength=w)
         n = by[s.ids[s.idx + 1]].text if s.idx + 1 < len(s.ids) else "(end)"
         nxt.config(text=n, font=("Segoe UI", max(14, size[0] // 2)), wraplength=w)
 

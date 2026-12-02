@@ -22,11 +22,11 @@ aloud; times in seconds from `assets/00_cold_open/camman18/`).
 
 [VISUAL: thumbnail wall of camman18's rarest biome videos, credited on screen]
 
-If you've ever googled that, you've watched camman18. And if you've watched camman18, you've watched him change his answer. A lot.
+If you've ever googled that, you've watched camman18. And if you've watched camman18, you've watched him change his answer. A lot. A lot of times.
 
 [VISUAL: the April 2021 short, title big on screen]
 
-2021.
+This is him in 2021.
 
 [CLIP: RTu-RkcdXpE 7.92-16.43 "The rarest biome is actually the Modified Jungle Edge and only covers 0.0001% of the world."]
 
@@ -40,17 +40,17 @@ A couple of months later.
 
 [VISUAL: the 1.17 video thumbnail]
 
-Still modified jungle edge. Consistent. Respect.
+Still modified jungle edge. You know what? Consistent. I respect it.
 
 [VISUAL: pale garden short, title on screen]
 
-Then, 2026: "The REAL Rarest Biome in Minecraft."
+Then 2026 is when it all goes downhill. It starts with a short called "The REAL Rarest Biome in Minecraft." REAL in all caps.
 
 [CLIP: 12UgiwOo28k 27.08-30.81 "And in first place, the pale garden?"]
 
 [VISUAL: pale garden short thumbnail]
 
-Oh. So the first two were fake?
+Oh, okay. Sure. Makes sense. New version, new biome, new answer. Totally acceptable. Nice.
 
 [CLIP: ZnfLg6UiDYw 0.00-6.95 "The rarest biome in Minecraft isn't the Pale Garden. I did say this like, a month ago, oops,"]
 
@@ -64,7 +64,7 @@ Oops.
 
 [VISUAL: windswept gravelly hills short, title on screen]
 
-"The REAL, real rarest biome." Okay.
+"The REAL, real rarest biome." Real, real this time. Okay. Let's see.
 
 [CLIP: HVfXIyuudTY 0.00-6.20 "While the windswept Gravely Hills takes up the least amount of the Minecraft world, it's not exactly the rarest biome."]
 
